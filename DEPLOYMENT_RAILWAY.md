@@ -1,6 +1,6 @@
 # Ide/AI — Railway Deployment Guide
 
-> **Last updated:** 2026-11-24
+> **Last updated:** 2026-12-29
 
 Step-by-step guide to deploy Ide/AI (React frontend + FastAPI backend + PostgreSQL) on [Railway](https://railway.com).
 
@@ -124,11 +124,17 @@ Railway will build the Docker image, run `alembic upgrade head` (pre-deploy), an
 | `FRONTEND_URL` | Public URL of the frontend service (e.g. `https://frontend-production-xxxx.up.railway.app`) |
 | `CORS_ORIGINS` | JSON array with the frontend URL (e.g. `["https://frontend-production-xxxx.up.railway.app"]`) |
 
+**Stripe customer portal:** in the Stripe dashboard (Settings → Billing → Customer portal), allow customers to switch plans and list the four prices. `POST /billing/checkout` sends an account that already has a subscription there to change plan, and never opens a second subscription.
+
 ### Backend Service (recommended)
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `ENVIRONMENT` | `development` | Set to `production` |
+| `DB_POOL_SIZE` | `10` | Database connections each backend process keeps open |
+| `DB_MAX_OVERFLOW` | `20` | Extra connections allowed under load. Size plus overflow, times the number of backend processes, must stay under PostgreSQL's `max_connections` |
+| `DB_POOL_TIMEOUT_SECONDS` | `30` | How long a request waits for a free connection |
+| `DB_POOL_RECYCLE_SECONDS` | `1800` | Age at which a pooled connection is replaced |
 | `CLAUDE_MODEL` | `claude-sonnet-4-6` | Anthropic model to use |
 | `INBOX_DOMAIN` | — | Domain for inbound email addresses |
 | `RESEND_API_KEY` | — | Resend API key for outbound email |

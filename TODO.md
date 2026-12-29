@@ -1,10 +1,23 @@
 # Ide/AI — TODO
 
-> **Version:** 3.19.0 · **Last updated:** 2026-11-25 · See [CHANGELOG.md](CHANGELOG.md)
+> **Version:** 3.20.0 · **Last updated:** 2026-12-29 · See [CHANGELOG.md](CHANGELOG.md)
 >
 > Concrete actionable items. See [`ROADMAP.md`](ROADMAP.md) for strategic direction, [`CONTEXT_HANDOFF.md`](CONTEXT_HANDOFF.md) for current-session state + the **Regression Test Matrix** (which code path is protected by which test file), and [`MEMORY.md`](MEMORY.md) for conventions + recent-session signature.
 
 ---
+
+## 🔴 Needs YOUR action (2026-12-29, after the second audit)
+
+Three reports are in `dev plans/` (local only; this repo is public): the assessment, the gap analysis and the SEO report. The order of work is section 8 of the assessment.
+
+- [x] **Audit steps 1 and 2 built 2026-12-29** on `fix/audit-steps-1-2` (local): database connections checked before use, and billing (one subscription per account, a webhook that follows Stripe's own state, subscriptions cancelled when an account is deleted, the post-payment confirmation). Details: CHANGELOG.md.
+- [ ] **Say when to push it** and open the pull request. Merging deploys both services.
+- [ ] **Stripe dashboard → Settings → Billing → Customer portal:** allow customers to switch plans, and list the four prices (Basic and Pro, monthly and yearly). Without it, a subscriber who picks another plan lands on the ordinary portal page, not the confirm-the-change page.
+- [ ] **After the deploy, watch the first plan change and the first cancellation** in the Stripe dashboard and the Backend logs. Nothing was run against Stripe from the dev machine, test mode included.
+- [ ] **Read the three reports** and answer the owner decisions each one lists.
+- [ ] **Next code work:** step 3 of the assessment's order, then the steps after it.
+
+The 2026-11-24 list below still stands where it isn't ticked.
 
 ## 🔴 Needs YOUR action (2026-11-24, after the full audit)
 
@@ -20,11 +33,12 @@ The audit report is `dev plans/project-assessment-2026-11-23.md` (local only; th
 - [x] **Audit step 2 built 2026-11-24** on `chore/safety-nets`: dependency updates (both audits clean), private nightly backups (`ops/db-backup/`), a CI for this repo (`.github/workflows/ci.yml`), error tracking that can be turned on.
 - [x] **Pushed and opened as pull request #4** on 2026-11-24, on the owner's OK. Its CI runs on GitHub there for the first time.
 - [x] **Pull request #4 merged 2026-11-25** (03:44 UTC, `b6c966a`) on the owner's OK and deployed: both services SUCCESS, the Frontend built on Node 24, Backend health 200. This closes audit step 2's code.
-- [ ] **Set up the backups** (Railway: a bucket, the `db-backup` service with variable references, a healthchecks.io heartbeat), then **run the restore drill once**: [`ops/db-backup/README.md`](ops/db-backup/README.md).
+- [x] **Backups set up:** the `db-backup` service has run every night since 2026-11-30 (checked 2026-12-29).
+- [ ] **Run the restore drill once,** if it hasn't been run: [`ops/db-backup/README.md`](ops/db-backup/README.md).
 - [ ] **Turn on error tracking:** a Sentry project, `SENTRY_DSN` on Backend, `VITE_SENTRY_DSN` on Frontend, then rebuild the Frontend.
 - [ ] **Protect `main`** (GitHub ruleset): require a pull request and the **CI result** check, block force pushes. Optionally turn on Railway's "Wait for CI" on both services.
 - [ ] **Uptime:** `.github/workflows/uptime-check.yml` is disabled (GitHub switches off scheduled workflows after 60 days without a commit). Point an external monitor (UptimeRobot, Better Stack or healthchecks.io) at `https://myide.ai/` and the backend `/api/v1/health`.
-- [ ] **Next code work:** step 3, one AI client layer (current models and SDK, usage ledger, stream error handling, structured outputs, database sessions out of streams).
+- [x] **Next code work:** replaced by the 2026-12-29 list above (the AI client layer is step 5 of the new order).
 
 **Without the report** (a fresh clone does not have it), the open items are:
 

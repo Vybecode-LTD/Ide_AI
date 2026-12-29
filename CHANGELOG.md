@@ -4,6 +4,31 @@ All notable changes to Ide/AI and its documentation. Format based on [Keep a Cha
 
 ## [Unreleased]
 
+### Changed — Session state for the second audit and its first fixes (2026-12-29)
+
+- **CLAUDE.md 3.5.0 → 3.6.0:** Current State: the second audit's three reports (local only), `main` at `c7759d3`, the branch `fix/audit-steps-1-2`, backups recorded as running nightly, and CI's extra database test.
+- **CONTEXT_HANDOFF.md 3.20.0 → 3.21.0:** new Current Session block; six rows in the Regression Test Matrix.
+- **TODO.md 3.19.0 → 3.20.0:** the owner's steps for this branch (the OK to push, plan switching in the Stripe customer portal), backups ticked, and the order of code work now taken from the second audit.
+- **DEPLOYMENT_RAILWAY.md:** the four optional `DB_POOL_*` variables and the Stripe customer-portal setting.
+- **MEMORY.md:** billing conventions. **WORKFLOW.md:** Last Completed Task.
+
+### Fixed — Billing: one subscription per account, and a plan that follows Stripe's own state (2026-12-29, audit A-2, A-3, A-9, M-21, G-13)
+
+- **Changing plan no longer opens a second subscription.** `POST /billing/checkout` asks Stripe whether the customer still has a subscription. If they do, it returns a billing-portal link in the same `checkout_url` field, with `existing_subscription: true`. For one healthy subscription on a different price, the portal opens on Stripe's confirm-the-change page, which shows the new price and the prorated charge; otherwise the ordinary portal opens. If Stripe can't be asked, the request fails with 502 and nothing is created. The three places in the frontend that start a checkout work unchanged.
+- **The webhook acts on Stripe's current state, not on the event's copy.** For every subscription event it reads the subscription back from Stripe, so a late, repeated or out-of-order event leaves the right plan. `past_due` keeps the plan while Stripe retries the card; the plan drops when Stripe gives up (`canceled`, `unpaid`). A price that maps to no plan leaves the plan as it is and logs an error naming the price. The end of one subscription doesn't drop a plan that another still carries. `customer.subscription.created`, `paused` and `resumed` are handled too.
+- **The webhook refuses to run without its signing secret** (503) and refuses bodies over 1 MB (413). A checkout whose reference names no user is acknowledged, not raised. If Stripe can't be read while an event is handled, the answer is 502, so Stripe delivers the event again.
+- **A completed checkout that leaves an account with more than one subscription is logged as an error** naming each one, for a person to cancel or refund. Nothing is cancelled automatically.
+- **Deleting an account in Clerk cancels its subscriptions at Stripe, at once.** If Stripe can't be reached, the deletion isn't recorded and the webhook fails, so Clerk sends it again. What happens to the account's data is unchanged.
+- **The "Subscription activated" confirmation now shows** on the return from Checkout. It was drawn below the category picker's early return on Home, which is where every returning customer lands. `components/billing/BillingSuccessBanner.tsx` owns the return: it removes only its own query parameter and reads the plan up to 6 times, 2 seconds apart, until the webhook has landed. A failed read no longer clears the signed-in user from the store. Checkout's cancel link goes to `/pricing`.
+- **New: `backend/app/services/billing_service.py`** holds the rules both webhooks share: which Stripe states carry a plan, price to plan, and listing and cancelling a customer's subscriptions. Stripe's blocking SDK calls run in a worker thread.
+- **Owner's step:** in the Stripe dashboard's customer-portal settings, allow customers to switch plans and list the four prices. Until then a plan change opens the ordinary portal page.
+- **Tests:** `backend/tests/test_billing.py` (42, with Stripe replaced at the SDK boundary; 24 of them failed against the previous code) and `frontend/src/test/BillingSuccessBanner.test.tsx` (6; the Home test fails against the previous page).
+
+### Fixed — Database connections are checked before use (2026-12-29, audit A-1)
+
+- **`backend/app/core/database.py`:** the engine tests a pooled connection before handing it out (`pool_pre_ping`) and replaces it if the server has gone away, so the requests that follow a PostgreSQL restart no longer fail. Connections are retired after 30 minutes, and the pool is sized explicitly: 10, plus 20 overflow, with 30 seconds to wait for one. All four are settings (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT_SECONDS`, `DB_POOL_RECYCLE_SECONDS`) and apply to PostgreSQL only.
+- **Tests: `backend/tests/test_database_engine.py`.** With `TEST_POSTGRES_URL` set, it pools a connection on a real PostgreSQL, ends it from the server side and queries again. The query succeeds with the application's options, and a control with the check switched off fails, which proves the scenario can fail. CI sets the variable for the backend's Tests step, using the PostgreSQL 17 service the job already starts. Without the variable those two tests skip.
+
 ### Changed — Pull request #4 recorded as merged and live (2026-11-25)
 
 - **CLAUDE.md 3.4.2 → 3.5.0:** Current State: #1 to #4 live (`main` at `b6c966a`), what is not running yet (backups, error tracking), and the CI with no ruleset requiring it yet.
