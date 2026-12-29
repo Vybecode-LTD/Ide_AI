@@ -276,6 +276,29 @@ async def _on_checkout_completed(data: Mapping[str, Any], db: AsyncSession) -> N
         return
 
     previous_customer_id = user.stripe_customer_id
+    subscription_id = data.get("subscription")
+    subscription: Mapping[str, Any] | None = None
+    if subscription_id:
+        try:
+            subscription = await retrieve_subscription(subscription_id)
+        except stripe.StripeError as e:
+            # The customer has paid: keep the plan the checkout was for. The
+            # subscription events that follow fill in price and period end.
+            logger.warning("Could not read subscription %s after checkout: %s", subscription_id, e)
+
+    if subscription is not None and subscription.get("status") not in ENTITLED_STATUSES:
+        # This checkout's subscription has ended, so the event is a late
+        # delivery. If the account has moved on to another subscription,
+        # that one stands, on the customer it belongs to.
+        current = await _entitled_subscription(
+            [previous_customer_id, customer_id],
+            preferred_id=user.stripe_subscription_id, exclude_id=subscription_id,
+        )
+        if current is not None:
+            user.stripe_customer_id, current_subscription = current
+            apply_subscription(user, current_subscription)
+            return
+
     user.stripe_customer_id = customer_id
     # Metadata is ours, set in /checkout. A checkout that lacks it says
     # nothing about the plan, so it must not clear one.
@@ -283,20 +306,32 @@ async def _on_checkout_completed(data: Mapping[str, Any], db: AsyncSession) -> N
     if plan != "free":
         user.account_type = plan
 
-    subscription_id = data.get("subscription")
     if subscription_id:
         user.stripe_subscription_id = subscription_id
         user.subscription_status = "active"
-        try:
-            subscription = await retrieve_subscription(subscription_id)
-        except stripe.StripeError as e:
-            # The customer has paid: keep the plan the checkout was for. The
-            # subscription events that follow fill in price and period end.
-            logger.warning("Could not read subscription %s after checkout: %s", subscription_id, e)
-        else:
+        if subscription is not None:
             apply_subscription(user, subscription)
 
     await _report_extra_subscriptions(user, {customer_id, previous_customer_id})
+
+
+async def _entitled_subscription(
+    customer_ids: list[str | None], preferred_id: str | None, exclude_id: str,
+) -> tuple[str, Mapping[str, Any]] | None:
+    """A subscription that carries a plan, other than ``exclude_id``.
+
+    Looks through the customers in order and returns the customer it was
+    found on with it. The one the account has recorded is preferred.
+    Raises StripeError.
+    """
+    found: list[tuple[str, Mapping[str, Any]]] = []
+    for customer_id in dict.fromkeys(cid for cid in customer_ids if cid):
+        found += [
+            (customer_id, sub) for sub in await entitled_subscriptions(customer_id)
+            if sub["id"] != exclude_id
+        ]
+    recorded = [pair for pair in found if pair[1]["id"] == preferred_id]
+    return (recorded or found or [None])[0]
 
 
 async def _report_extra_subscriptions(user: User, customer_ids: set[str | None]) -> None:
@@ -342,13 +377,11 @@ async def _on_subscription_event(data: Mapping[str, Any], db: AsyncSession) -> N
         # This subscription carries no plan any more. Before dropping the
         # plan, check whether the customer has another one that does: an
         # account can hold two, and ending either must not cost the other.
-        others = [
-            sub for sub in await entitled_subscriptions(customer_id)
-            if sub["id"] != subscription_id
-        ]
-        if others:
-            recorded = [sub for sub in others if sub["id"] == user.stripe_subscription_id]
-            subscription = (recorded or others)[0]
+        other = await _entitled_subscription(
+            [customer_id], preferred_id=user.stripe_subscription_id, exclude_id=subscription_id,
+        )
+        if other is not None:
+            subscription = other[1]
 
     apply_subscription(user, subscription)
 

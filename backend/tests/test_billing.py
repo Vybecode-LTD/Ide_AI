@@ -35,6 +35,18 @@ def make_sub(sub_id="sub_1", status="active", price=BASIC_M, customer="cus_1", i
     }
 
 
+class FakeListing:
+    """A Stripe list answer: ``data`` is one page, the iterator walks them all."""
+
+    def __init__(self, items: list[dict], limit: int):
+        self._items = items
+        self.data = items[:limit]
+        self.has_more = len(items) > limit
+
+    def auto_paging_iter(self):
+        return iter(self._items)
+
+
 class FakeStripe:
     """Records every SDK call and answers from the state a test sets."""
 
@@ -61,8 +73,9 @@ class FakeStripe:
 
     def list_subscriptions(self, **kw):
         self._record("Subscription.list", kw)
-        return SimpleNamespace(
-            data=[s for s in self.subscriptions.values() if s["customer"] == kw["customer"]]
+        return FakeListing(
+            [s for s in self.subscriptions.values() if s["customer"] == kw["customer"]],
+            kw.get("limit", 10),
         )
 
     def retrieve_subscription(self, sub_id, **kw):
@@ -225,6 +238,22 @@ class TestCheckout:
     ):
         await set_user(db_session, test_user, stripe_customer_id="cus_1")
         fake_stripe.add(make_sub(status=status, price=BASIC_M))
+
+        res = request_client.post(CHECKOUT, json={"price_id": "price_pro_monthly"})
+
+        assert res.status_code == 200
+        assert res.json()["existing_subscription"] is True
+        assert "checkout.Session.create" not in fake_stripe.names()
+
+    @pytest.mark.asyncio
+    async def test_a_subscription_past_the_first_page_of_the_listing_still_blocks(
+        self, request_client, fake_stripe, db_session, test_user
+    ):
+        """Stripe lists 100 records a page. Every page is read, not the first."""
+        await set_user(db_session, test_user, stripe_customer_id="cus_1")
+        for n in range(100):
+            fake_stripe.add(make_sub(f"sub_old_{n}", status="canceled", item=f"si_old_{n}"))
+        fake_stripe.add(make_sub("sub_live", price=BASIC_M, item="si_live"))
 
         res = request_client.post(CHECKOUT, json={"price_id": "price_pro_monthly"})
 
@@ -509,6 +538,73 @@ class TestCheckoutCompleted:
         user = await reload_user(test_user.id)
         assert user.account_type == "basic"
         assert user.stripe_subscription_id == "sub_1"
+
+    @pytest.mark.asyncio
+    async def test_a_late_checkout_event_does_not_replace_the_current_subscription(
+        self, request_client, fake_stripe, db_session, test_user
+    ):
+        """Redelivered after its subscription was cancelled and replaced."""
+        await set_user(
+            db_session, test_user, stripe_customer_id="cus_1", account_type="pro",
+            stripe_subscription_id="sub_new", subscription_status="active",
+        )
+        fake_stripe.add(make_sub("sub_old", status="canceled", price=BASIC_M))
+        fake_stripe.add(make_sub("sub_new", price=PRO_M, item="si_2"))
+
+        res = post_event(request_client, fake_stripe, "checkout.session.completed", {
+            "client_reference_id": str(test_user.id),
+            "customer": "cus_1",
+            "subscription": "sub_old",
+            "metadata": {"price_id": "price_basic_monthly"},
+        })
+
+        assert res.status_code == 200
+        user = await reload_user(test_user.id)
+        assert user.account_type == "pro"
+        assert user.stripe_subscription_id == "sub_new"
+        assert user.subscription_status == "active"
+
+    @pytest.mark.asyncio
+    async def test_a_late_checkout_event_from_an_earlier_customer_changes_nothing(
+        self, request_client, fake_stripe, db_session, test_user
+    ):
+        await set_user(
+            db_session, test_user, stripe_customer_id="cus_2", account_type="pro",
+            stripe_subscription_id="sub_new", subscription_status="active",
+        )
+        fake_stripe.add(make_sub("sub_old", status="canceled", price=BASIC_M, customer="cus_1"))
+        fake_stripe.add(make_sub("sub_new", price=PRO_M, customer="cus_2", item="si_2"))
+
+        res = post_event(request_client, fake_stripe, "checkout.session.completed", {
+            "client_reference_id": str(test_user.id),
+            "customer": "cus_1",
+            "subscription": "sub_old",
+            "metadata": {"price_id": "price_basic_monthly"},
+        })
+
+        assert res.status_code == 200
+        user = await reload_user(test_user.id)
+        assert user.stripe_customer_id == "cus_2"
+        assert user.account_type == "pro"
+        assert user.stripe_subscription_id == "sub_new"
+
+    @pytest.mark.asyncio
+    async def test_a_late_checkout_event_for_an_ended_subscription_grants_no_plan(
+        self, request_client, fake_stripe, test_user
+    ):
+        fake_stripe.add(make_sub("sub_old", status="canceled", price=PRO_M))
+
+        res = post_event(request_client, fake_stripe, "checkout.session.completed", {
+            "client_reference_id": str(test_user.id),
+            "customer": "cus_1",
+            "subscription": "sub_old",
+            "metadata": {"price_id": "price_pro_monthly"},
+        })
+
+        assert res.status_code == 200
+        user = await reload_user(test_user.id)
+        assert user.account_type == "free"
+        assert user.subscription_status == "canceled"
 
     @pytest.mark.asyncio
     async def test_a_checkout_without_our_metadata_does_not_clear_the_plan(

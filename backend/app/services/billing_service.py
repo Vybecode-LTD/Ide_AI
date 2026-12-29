@@ -98,8 +98,10 @@ def apply_subscription(user: User, subscription: Mapping[str, Any]) -> None:
 
 
 def _list_subscriptions(customer_id: str, statuses: frozenset[str]) -> list[Mapping[str, Any]]:
+    # A customer can hold more records than one page: every ended attempt is
+    # kept. Walk all the pages, or a subscription on a later one is missed.
     listing = stripe.Subscription.list(customer=customer_id, status="all", limit=100)
-    return [sub for sub in listing.data if sub.get("status") in statuses]
+    return [sub for sub in listing.auto_paging_iter() if sub.get("status") in statuses]
 
 
 async def live_subscriptions(customer_id: str) -> list[Mapping[str, Any]]:
