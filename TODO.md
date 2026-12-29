@@ -10,8 +10,9 @@
 
 Three reports are in `dev plans/` (local only; this repo is public): the assessment, the gap analysis and the SEO report. The order of work is section 8 of the assessment.
 
-- [x] **Audit steps 1 and 2 built 2026-12-29** on `fix/audit-steps-1-2` (local): database connections checked before use, and billing (one subscription per account, a webhook that follows Stripe's own state, subscriptions cancelled when an account is deleted, the post-payment confirmation). Details: CHANGELOG.md.
-- [ ] **Say when to push it** and open the pull request. Merging deploys both services.
+- [x] **Audit steps 1 and 2 built 2026-12-29** on `fix/audit-steps-1-2`: database connections checked before use, and billing (one subscription per account, a webhook that follows Stripe's own state, subscriptions cancelled when an account is deleted, the post-payment confirmation). Details: CHANGELOG.md.
+- [x] **Pushed and opened as pull request #6** on 2026-12-29, on the owner's OK.
+- [ ] **Say when to merge #6**, once its "CI result" check is green. Merging deploys both services.
 - [ ] **Stripe dashboard → Settings → Billing → Customer portal:** allow customers to switch plans, and list the four prices (Basic and Pro, monthly and yearly). Without it, a subscriber who picks another plan lands on the ordinary portal page, not the confirm-the-change page.
 - [ ] **After the deploy, watch the first plan change and the first cancellation** in the Stripe dashboard and the Backend logs. Nothing was run against Stripe from the dev machine, test mode included.
 - [ ] **Read the three reports** and answer the owner decisions each one lists.

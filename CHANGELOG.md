@@ -8,7 +8,7 @@ All notable changes to Ide/AI and its documentation. Format based on [Keep a Cha
 
 - **CLAUDE.md 3.5.0 → 3.6.0:** Current State: the second audit's three reports (local only), `main` at `c7759d3`, the branch `fix/audit-steps-1-2`, backups recorded as running nightly, and CI's extra database test.
 - **CONTEXT_HANDOFF.md 3.20.0 → 3.21.0:** new Current Session block; six rows in the Regression Test Matrix.
-- **TODO.md 3.19.0 → 3.20.0:** the owner's steps for this branch (the OK to push, plan switching in the Stripe customer portal), backups ticked, and the order of code work now taken from the second audit.
+- **TODO.md 3.19.0 → 3.20.0:** the owner's steps for this branch (the OK to merge pull request #6, plan switching in the Stripe customer portal), backups ticked, and the order of code work now taken from the second audit.
 - **DEPLOYMENT_RAILWAY.md:** the four optional `DB_POOL_*` variables and the Stripe customer-portal setting.
 - **MEMORY.md:** billing conventions. **WORKFLOW.md:** Last Completed Task.
 

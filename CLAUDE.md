@@ -18,13 +18,13 @@ and **a push to `main` deploys both.**
 - **Live:** `main` at `c7759d3`, pull requests #1 to #5 merged and deployed. #4, the last with code, went
   live on 2026-11-25 at 03:44 UTC (22:44 ET on the 24th). No signed-in user has confirmed #1 to #3 on
   myide.ai yet.
-- **Built, not pushed:** branch `fix/audit-steps-1-2`, steps 1 and 2 of that order. Database connections
+- **Open, not merged:** pull request #6 (`fix/audit-steps-1-2`), steps 1 and 2 of that order. Database connections
   are checked before use (A-1). Billing (A-2, A-3, A-9, M-21, G-13): one subscription per account, a
   webhook that follows Stripe's own state, subscriptions cancelled when an account is deleted, and the
-  post-payment confirmation. Pushing it and opening the pull request (it would be #6) wait on the owner's OK.
+  post-payment confirmation. Opened on 2026-12-29 on the owner's OK. Merging it is the owner's call.
 - **Running:** nightly backups (the `db-backup` cron service, every night from 2026-11-30 to 2026-12-29).
   **Not running yet:** error tracking (no DSNs, going by the docs): TODO.md, top.
-- **Waiting on the owner:** the OK to push; plan switching turned on in the Stripe customer portal; the
+- **Waiting on the owner:** the OK to merge #6; plan switching turned on in the Stripe customer portal; the
   decisions each report lists; a ruleset on `main` requiring "CI result".
 - **CI:** `.github/workflows/ci.yml`, one gate, the "CI result" check. Nothing requires it yet (no
   ruleset). Its backend Tests step also runs `test_database_engine.py` against the job's PostgreSQL 17

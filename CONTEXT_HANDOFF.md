@@ -38,11 +38,11 @@ The full process: describe an idea → configure options → AI-guided discovery
 
 ---
 
-## Current Session (2026-12-29) — Second audit, then audit steps 1 and 2 on `fix/audit-steps-1-2` (local, not pushed)
+## Current Session (2026-12-29) — Second audit, then audit steps 1 and 2 on `fix/audit-steps-1-2` (pull request #6, open)
 
 **The audit.** Three reports in `dev plans/` (local only; the folder is git-excluded): `project-assessment-2026-12-29.md`, `gap-analysis-2026-12-29.md` and `seo-optimization-report-2026-12-29.md`. Their finding IDs start A-, G- and S-; November's C-, H-, M- and L- IDs keep their meaning. The order of work is section 8 of the assessment.
 
-**The branch** was cut from `main` at `c7759d3`. Nothing is pushed: pushing and the pull request (it would be #6) need the owner's OK, and merging deploys both services.
+**The branch** was cut from `main` at `c7759d3`. It was pushed and opened as pull request #6 on 2026-12-29, on the owner's OK. Merging needs its own OK and deploys both services.
 
 - **Database connections (A-1):** `engine_options()` in `app/core/database.py`: `pool_pre_ping`, a 30-minute recycle and an explicit pool for PostgreSQL, with all four numbers as settings.
 - **Checkout (A-2):** an account that still has a subscription is sent to the Stripe portal to change it, never to a second Checkout. It fails closed (502) if Stripe can't be asked.
