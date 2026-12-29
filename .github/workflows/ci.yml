@@ -115,7 +115,12 @@ jobs:
         run: |
           set -euo pipefail
           poetry export -f requirements.txt --all-extras --without-hashes -o "$RUNNER_TEMP/requirements.txt"
-          pipx run --spec pip-audit==2.10.1 pip-audit -r "$RUNNER_TEMP/requirements.txt" --disable-pip --no-deps
+          # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9), ignored 2026-12-29: Pillow's
+          # ImageMath divide and modulo. No fixed Pillow exists yet (13.0.0 is
+          # the newest). Pillow is here only for fpdf2, and neither fpdf2 nor
+          # this app calls ImageMath. Remove this flag when a fixed Pillow ships.
+          pipx run --spec pip-audit==2.10.1 pip-audit -r "$RUNNER_TEMP/requirements.txt" --disable-pip --no-deps \
+            --ignore-vuln CVE-2026-137940
 
   frontend:
     name: Frontend
