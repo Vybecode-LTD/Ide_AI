@@ -38,11 +38,11 @@ The full process: describe an idea → configure options → AI-guided discovery
 
 ---
 
-## Current Session (2026-12-29) — Second audit, then audit steps 1 and 2 on `fix/audit-steps-1-2` (pull request #6, open)
+## Current Session (2026-12-29) — Second audit, then audit steps 1 and 2 (pull request #6, merged and live)
 
 **The audit.** Three reports in `dev plans/` (local only; the folder is git-excluded): `project-assessment-2026-12-29.md`, `gap-analysis-2026-12-29.md` and `seo-optimization-report-2026-12-29.md`. Their finding IDs start A-, G- and S-; November's C-, H-, M- and L- IDs keep their meaning. The order of work is section 8 of the assessment.
 
-**The branch** was cut from `main` at `c7759d3`. It was pushed and opened as pull request #6 on 2026-12-29, on the owner's OK. Merging needs its own OK and deploys both services.
+**The branch** was cut from `main` at `c7759d3`. It was pushed and opened as pull request #6 on 2026-12-29, then merged the same day (`043882e`, 19:22 UTC, 14:22 ET), each on the owner's OK. Railway built both images within a minute and then waited: the Frontend went live at 19:36 UTC and the Backend at 19:43 UTC (14:43 ET). After it: Backend health 200, an unsigned webhook request answers 400 (so the signing secret is set), myide.ai and `/pricing` answer 200. No signed-in check and nothing against Stripe.
 
 - **Database connections (A-1):** `engine_options()` in `app/core/database.py`: `pool_pre_ping`, a 30-minute recycle and an explicit pool for PostgreSQL, with all four numbers as settings.
 - **Checkout (A-2):** an account that still has a subscription is sent to the Stripe portal to change it, never to a second Checkout. It fails closed (502) if Stripe can't be asked.

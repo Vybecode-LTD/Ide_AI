@@ -148,7 +148,7 @@ This project follows the [DOC_VERSIONING.md](DOC_VERSIONING.md) convention — S
 
 ## Last Completed Task
 
-**Task (2026-12-29):** Second full audit (three local reports in `dev plans/`), then audit steps 1 and 2 on branch **`fix/audit-steps-1-2`** (pull request #6): database connections checked before use (A-1), and billing (A-2, A-3, A-9, M-21, G-13). Backend `test_billing.py` 46/46 and `test_database_engine.py` 6/6 against a real PostgreSQL; frontend 106/106. Pushed and opened as pull request #6 on the owner's OK; merging waits on the owner.
+**Task (2026-12-29):** Second full audit (three local reports in `dev plans/`), then audit steps 1 and 2 on branch **`fix/audit-steps-1-2`** (pull request #6): database connections checked before use (A-1), and billing (A-2, A-3, A-9, M-21, G-13). Backend `test_billing.py` 46/46 and `test_database_engine.py` 6/6 against a real PostgreSQL; frontend 106/106. Pull request #6, merged and deployed on 2026-12-29 on the owner's OK (`043882e`; Backend live 19:43 UTC).
 
 _The entry below is the previous task._
 

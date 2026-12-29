@@ -12,6 +12,10 @@ All notable changes to Ide/AI and its documentation. Format based on [Keep a Cha
 - **DEPLOYMENT_RAILWAY.md:** the four optional `DB_POOL_*` variables and the Stripe customer-portal setting.
 - **MEMORY.md:** billing conventions. **WORKFLOW.md:** Last Completed Task.
 
+### Changed — Pull request #6 recorded as merged and live (2026-12-29)
+
+- **CLAUDE.md, CONTEXT_HANDOFF.md, TODO.md, WORKFLOW.md:** `main` at `043882e`; #6 merged at 19:22 UTC and live by 19:43 UTC (14:43 ET), with the checks made after the deploy.
+
 ### Changed — Dependencies, for CI's audits on pull request #6 (2026-12-29)
 
 - **Frontend lockfile:** `npm audit fix` moved axios to 1.23.0, cross-spawn to 7.1.2 and minimatch to 11.0.31 (lockfile only; `package.json` is unchanged). `npm audit` is clean.
