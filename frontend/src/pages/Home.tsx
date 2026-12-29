@@ -16,6 +16,7 @@ import toast from 'react-hot-toast'
 import apiClient from '../lib/apiClient'
 import { extractError, getEntitlementDetail, type EntitlementDetail } from '../lib/extractError'
 import { EntitlementLimitModal } from '../components/ui/EntitlementLimitModal'
+import { BillingSuccessBanner } from '../components/billing/BillingSuccessBanner'
 import { CharLimitHint } from '../components/ui/CharLimitHint'
 import { DESCRIPTION_MAX_CHARS, charCount } from '../lib/inputLimits'
 import { useAuthStore } from '../stores/authStore'
@@ -36,7 +37,7 @@ let _partnerCache: PartnerStyleMeta[] | null = null
 export function Home() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { user, initials, fetchUser } = useAuthStore()
+  const { user, initials } = useAuthStore()
 
   // Category from URL param — if missing, show CategorySelect screen
   const selectedCategory = searchParams.get('category')
@@ -45,30 +46,9 @@ export function Home() {
   const ideaLength = charCount(idea)
   const ideaTooLong = ideaLength > DESCRIPTION_MAX_CHARS
 
-  // Billing success — initialize from URL param (avoids setState in effect).
-  const [billingSuccess, setBillingSuccess] = useState(
-    () => searchParams.get('billing') === 'success',
-  )
-
-  // Side effects for billing success: refresh user, clean URL, auto-dismiss.
-  // Preserve ALL other params (e.g. `category`) when stripping `billing=success`
-  // so a user landing on `/home?category=software&billing=success` doesn't lose
-  // their category selection mid-flow.
-  useEffect(() => {
-    if (!billingSuccess) return
-    fetchUser() // Refresh user to get updated account_type
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
-        next.delete('billing')
-        return next
-      },
-      { replace: true },
-    )
-    const timer = setTimeout(() => setBillingSuccess(false), 5000)
-    return () => clearTimeout(timer)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  // The return from Stripe Checkout (`?billing=success`) is handled by
+  // <BillingSuccessBanner />, rendered first in both branches below so one
+  // instance survives the switch from the category picker to the idea form.
 
   // Track the post-create preview timeout so unmounting (manual nav, tab close)
   // can clear it before it fires a stale navigate().
@@ -225,6 +205,7 @@ export function Home() {
   if (!selectedCategory) {
     return (
       <div className="min-h-screen bg-background">
+        <BillingSuccessBanner />
         <Sidebar />
         <div className="ml-0 md:ml-[232px]">
           <CategorySelect onSelect={handleCategorySelect} />
@@ -235,6 +216,7 @@ export function Home() {
 
   return (
     <div className="min-h-screen bg-background">
+      <BillingSuccessBanner />
       <Sidebar />
 
       {/* Mobile-only profile badge (top-right) */}
@@ -251,20 +233,6 @@ export function Home() {
           )}
         </Link>
       )}
-
-      {/* Billing success toast */}
-      <AnimatePresence>
-        {billingSuccess && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-green-500/20 border border-green-500/30 text-green-400 text-sm font-medium px-6 py-3 rounded-xl backdrop-blur-lg shadow-lg"
-          >
-            Subscription activated! Welcome to your new plan.
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <main className="ml-0 md:ml-[232px] flex flex-col items-center justify-center min-h-screen px-4 md:px-6 pb-mobile-nav md:pb-0">
         <IdeaNebulaCanvas />
