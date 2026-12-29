@@ -15,6 +15,7 @@ Three reports are in `dev plans/` (local only; this repo is public): the assessm
 - [ ] **Say when to merge #6**, once its "CI result" check is green. Merging deploys both services.
 - [ ] **Stripe dashboard → Settings → Billing → Customer portal:** allow customers to switch plans, and list the four prices (Basic and Pro, monthly and yearly). Without it, a subscriber who picks another plan lands on the ordinary portal page, not the confirm-the-change page.
 - [ ] **After the deploy, watch the first plan change and the first cancellation** in the Stripe dashboard and the Backend logs. Nothing was run against Stripe from the dev machine, test mode included.
+- [ ] **When a fixed Pillow ships,** update the backend lock and remove `--ignore-vuln CVE-2026-137940` from the Dependency audit step in `.github/workflows/ci.yml` (added 2026-12-29; the reason is in the comment there).
 - [ ] **Read the three reports** and answer the owner decisions each one lists.
 - [ ] **Next code work:** step 3 of the assessment's order, then the steps after it.
 

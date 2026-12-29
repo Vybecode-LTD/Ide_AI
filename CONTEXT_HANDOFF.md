@@ -52,7 +52,7 @@ The full process: describe an idea → configure options → AI-guided discovery
 - **Shared rules:** `app/services/billing_service.py`.
 
 ### Verification (2026-12-29)
-The new and affected suites only. The full backend suite last ran earlier in this session, before these changes (352 pass, 1 skip); CI runs it on the pull request. Backend: `test_billing.py` 42/42; `test_database_engine.py` 6/6 against a real PostgreSQL 18 (4 pass and 2 skip without `TEST_POSTGRES_URL`); request-scoped writes, entitlements, admin, error tracking, rate limit and inbox green; ruff's runtime-error rules clean. Frontend: 106/106 (17 files), `tsc` clean, ESLint clean on the changed files. **Not run:** the frontend build with prerender, and nothing against Stripe itself, test mode included.
+The new and affected suites only. The full backend suite last ran earlier in this session, before these changes (352 pass, 1 skip); CI ran it on pull request #6's first push, where every code step passed and only the two dependency audits failed (fixed in the next push, with two review findings). Backend: `test_billing.py` 46/46; `test_database_engine.py` 6/6 against a real PostgreSQL 18 (4 pass and 2 skip without `TEST_POSTGRES_URL`); request-scoped writes, entitlements, admin, error tracking, rate limit and inbox green; ruff's runtime-error rules clean. Frontend: 106/106 (17 files), `tsc` clean, ESLint clean on the changed files. **Not run:** the frontend build with prerender, and nothing against Stripe itself, test mode included.
 
 ### Warnings
 - **Stripe's customer portal must allow plan switching** (a dashboard setting, with the four prices listed) for the confirm-the-change page to open. Until then a plan change opens the ordinary portal.

@@ -38,7 +38,7 @@ docs/HANDOFF.md.
 |---|---|---|
 | Backend tests | `backend` | `poetry run python -m pytest` |
 | Migrations | `backend` | `alembic upgrade head` |
-| Backend dependency audit | `backend` | `poetry export -f requirements.txt --all-extras --without-hashes -o req.txt && pip-audit -r req.txt --disable-pip --no-deps` (CI's command; without `--all-extras` it skips pytest and the other dev tools) |
+| Backend dependency audit | `backend` | `poetry export -f requirements.txt --all-extras --without-hashes -o req.txt && pip-audit -r req.txt --disable-pip --no-deps` (CI's command, which also ignores one Pillow advisory, dated in `ci.yml`; without `--all-extras` it skips pytest and the other dev tools) |
 | Frontend type-check (after every change) | `frontend` | `npx.cmd tsc -b --noEmit` |
 | Frontend tests | `frontend` | `npx.cmd vitest run` |
 | Frontend build, with prerender | `frontend` | `npm.cmd run build` |

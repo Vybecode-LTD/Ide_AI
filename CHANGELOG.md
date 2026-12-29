@@ -12,6 +12,11 @@ All notable changes to Ide/AI and its documentation. Format based on [Keep a Cha
 - **DEPLOYMENT_RAILWAY.md:** the four optional `DB_POOL_*` variables and the Stripe customer-portal setting.
 - **MEMORY.md:** billing conventions. **WORKFLOW.md:** Last Completed Task.
 
+### Changed — Dependencies, for CI's audits on pull request #6 (2026-12-29)
+
+- **Frontend lockfile:** `npm audit fix` moved axios to 1.23.0, cross-spawn to 7.1.2 and minimatch to 11.0.31 (lockfile only; `package.json` is unchanged). `npm audit` is clean.
+- **Backend audit:** CI's `pip-audit` step ignores CVE-2026-137940 (Pillow's `ImageMath`), dated in `ci.yml`. No fixed Pillow exists yet; Pillow is installed only for fpdf2, and neither fpdf2 nor the app calls `ImageMath`. The flag comes out when a fixed Pillow ships (TODO.md).
+
 ### Fixed — Billing: one subscription per account, and a plan that follows Stripe's own state (2026-12-29, audit A-2, A-3, A-9, M-21, G-13)
 
 - **Changing plan no longer opens a second subscription.** `POST /billing/checkout` asks Stripe whether the customer still has a subscription. If they do, it returns a billing-portal link in the same `checkout_url` field, with `existing_subscription: true`. For one healthy subscription on a different price, the portal opens on Stripe's confirm-the-change page, which shows the new price and the prorated charge; otherwise the ordinary portal opens. If Stripe can't be asked, the request fails with 502 and nothing is created. The three places in the frontend that start a checkout work unchanged.
@@ -22,7 +27,9 @@ All notable changes to Ide/AI and its documentation. Format based on [Keep a Cha
 - **The "Subscription activated" confirmation now shows** on the return from Checkout. It was drawn below the category picker's early return on Home, which is where every returning customer lands. `components/billing/BillingSuccessBanner.tsx` owns the return: it removes only its own query parameter and reads the plan up to 6 times, 2 seconds apart, until the webhook has landed. A failed read no longer clears the signed-in user from the store. Checkout's cancel link goes to `/pricing`.
 - **New: `backend/app/services/billing_service.py`** holds the rules both webhooks share: which Stripe states carry a plan, price to plan, and listing and cancelling a customer's subscriptions. Stripe's blocking SDK calls run in a worker thread.
 - **Owner's step:** in the Stripe dashboard's customer-portal settings, allow customers to switch plans and list the four prices. Until then a plan change opens the ordinary portal page.
-- **Tests:** `backend/tests/test_billing.py` (42, with Stripe replaced at the SDK boundary; 24 of them failed against the previous code) and `frontend/src/test/BillingSuccessBanner.test.tsx` (6; the Home test fails against the previous page).
+- **A checkout event delivered late can't displace the current subscription** (review of pull request #6). When the checkout's own subscription has ended and the account holds another that carries a plan, that one stands, on the customer it belongs to.
+- **Subscription listings read every page,** not the first 100 records (review of pull request #6).
+- **Tests:** `backend/tests/test_billing.py` (46, with Stripe replaced at the SDK boundary; 24 of the first 42 failed against the previous code, and 3 of the 4 added in review failed before their fixes) and `frontend/src/test/BillingSuccessBanner.test.tsx` (6; the Home test fails against the previous page).
 
 ### Fixed — Database connections are checked before use (2026-12-29, audit A-1)
 
