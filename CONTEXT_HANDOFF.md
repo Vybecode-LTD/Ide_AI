@@ -1,6 +1,6 @@
 # Ide/AI — Context Handoff Document
 
-> **Version:** 3.20.0 · **Last updated:** 2026-11-25 · See [CHANGELOG.md](CHANGELOG.md)
+> **Version:** 3.21.0 · **Last updated:** 2026-12-29 · See [CHANGELOG.md](CHANGELOG.md)
 >
 > Single source of truth for the current state of the project.
 > Use this when starting a new Claude Code session.
@@ -38,7 +38,31 @@ The full process: describe an idea → configure options → AI-guided discovery
 
 ---
 
-## Current Session (2026-11-24, third) — Audit step 2 on `chore/safety-nets` (pull request #4, merged and live)
+## Current Session (2026-12-29) — Second audit, then audit steps 1 and 2 on `fix/audit-steps-1-2` (pull request #6, open)
+
+**The audit.** Three reports in `dev plans/` (local only; the folder is git-excluded): `project-assessment-2026-12-29.md`, `gap-analysis-2026-12-29.md` and `seo-optimization-report-2026-12-29.md`. Their finding IDs start A-, G- and S-; November's C-, H-, M- and L- IDs keep their meaning. The order of work is section 8 of the assessment.
+
+**The branch** was cut from `main` at `c7759d3`. It was pushed and opened as pull request #6 on 2026-12-29, on the owner's OK. Merging needs its own OK and deploys both services.
+
+- **Database connections (A-1):** `engine_options()` in `app/core/database.py`: `pool_pre_ping`, a 30-minute recycle and an explicit pool for PostgreSQL, with all four numbers as settings.
+- **Checkout (A-2):** an account that still has a subscription is sent to the Stripe portal to change it, never to a second Checkout. It fails closed (502) if Stripe can't be asked.
+- **Stripe webhook (A-3, M-21):** refuses without its secret; reads each subscription back from Stripe and applies that; `past_due` keeps the plan; an unmapped price leaves the plan and logs an error; one subscription ending doesn't drop a plan another carries.
+- **Account deletion (A-9):** the Clerk `user.deleted` handler cancels the customer's subscriptions first, and fails, so Clerk retries, if Stripe can't be reached.
+- **After payment (G-13):** `BillingSuccessBanner` shows the confirmation on the category picker and reads the plan until the webhook lands.
+- **Shared rules:** `app/services/billing_service.py`.
+
+### Verification (2026-12-29)
+The new and affected suites only. The full backend suite last ran earlier in this session, before these changes (352 pass, 1 skip); CI ran it on pull request #6's first push, where every code step passed and only the two dependency audits failed (fixed in the next push, with two review findings). Backend: `test_billing.py` 46/46; `test_database_engine.py` 6/6 against a real PostgreSQL 18 (4 pass and 2 skip without `TEST_POSTGRES_URL`); request-scoped writes, entitlements, admin, error tracking, rate limit and inbox green; ruff's runtime-error rules clean. Frontend: 106/106 (17 files), `tsc` clean, ESLint clean on the changed files. **Not run:** the frontend build with prerender, and nothing against Stripe itself, test mode included.
+
+### Warnings
+- **Stripe's customer portal must allow plan switching** (a dashboard setting, with the four prices listed) for the confirm-the-change page to open. Until then a plan change opens the ordinary portal.
+- The webhook now calls the Stripe API once or twice per subscription event, so it needs a working `STRIPE_SECRET_KEY`. A failed read answers 502 and Stripe retries.
+- `TEST_POSTGRES_URL` must point at a throwaway database: the test ends every other session on it.
+- The first plan change and the first cancellation after the deploy are worth watching in the Stripe dashboard and the Backend logs.
+
+---
+
+## Earlier Session (2026-11-24, third) — Audit step 2 on `chore/safety-nets` (pull request #4, merged and live)
 
 Third session of the day. Branch cut from `main` at `f542d37`, pushed and opened as pull request #4 on the owner's OK. **Merged on the owner's OK on 2026-11-25 at 03:44 UTC** (merge commit `b6c966a`) and deployed. Checks after the deploy: Backend and Frontend deployments SUCCESS, the Frontend built `FROM node:24-alpine`, backend `/api/v1/health` 200 with a clean startup (no migration), and the live CSP on myide.ai allows `*.ingest.us.sentry.io` and `clerk.myide.ai`. Backups and error tracking stay off until the owner's setup steps (TODO.md, top).
 
@@ -685,6 +709,12 @@ For each major code path, the test file(s) that prove it works. Use this when ch
 
 | Code path | Protected by | Count |
 |---|---|---|
+| Engine pool options; a stale connection after a PostgreSQL restart (A-1) | `test_database_engine.py` (2 need `TEST_POSTGRES_URL`) | 6 |
+| Checkout never opens a second subscription (A-2) | `test_billing.py::TestCheckout` | 12 |
+| Stripe webhook gate: secret, signature, size (M-21) | `test_billing.py::TestWebhookGate` | 4 |
+| Plan follows Stripe's state: grace, unmapped price, late and repeated events (A-3, M-21) | `test_billing.py::TestSubscriptionEvents` + `TestCheckoutCompleted` | 23 |
+| Account deletion cancels billing (A-9) | `test_billing.py::TestAccountDeletion` | 3 |
+| Post-payment confirmation and plan refresh (G-13) | `frontend/src/test/BillingSuccessBanner.test.tsx` | 6 |
 | v1 Discovery state machine + resume | `test_discovery_resume.py` | 4 |
 | v2 unified discovery prompt | `test_discovery_v2.py::TestBuildUnifiedDiscoveryPrompt` | 3 |
 | v2 unified greeting prompt | `test_discovery_v2.py::TestBuildUnifiedGreetingPrompt` | 3 |

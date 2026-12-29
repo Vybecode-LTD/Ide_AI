@@ -5,6 +5,7 @@ Verifies webhook signatures using svix and syncs user data to the local database
 import logging
 import secrets
 
+import stripe
 from fastapi import APIRouter, HTTPException, Request, status, Depends
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.user import User
+from app.services.billing_service import cancel_live_subscriptions
 
 
 def _generate_inbox_email() -> str:
@@ -167,7 +169,13 @@ async def _handle_user_updated(user_data: dict, db: AsyncSession) -> None:
 
 
 async def _handle_user_deleted(user_data: dict, db: AsyncSession) -> None:
-    """Deactivate user when deleted from Clerk. Preserves data for billing/audit."""
+    """Deactivate user when deleted from Clerk. Preserves data for billing/audit.
+
+    Billing stops first: every subscription that can still charge the
+    customer is cancelled at Stripe, at once. If Stripe cannot be reached the
+    deletion is not recorded and the request fails, so Clerk delivers the
+    event again and the account is never left deleted but still paying.
+    """
     clerk_id = user_data.get("id", "")
     result = await db.execute(
         select(User).where(User.clerk_user_id == clerk_id)
@@ -175,6 +183,24 @@ async def _handle_user_deleted(user_data: dict, db: AsyncSession) -> None:
     user = result.scalars().first()
 
     if user:
+        if user.stripe_customer_id:
+            try:
+                cancelled = await cancel_live_subscriptions(user.stripe_customer_id)
+            except stripe.StripeError as e:
+                logger.error(
+                    "Could not cancel subscriptions for deleted Clerk user %s: %s", clerk_id, e,
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail="Could not cancel the subscription",
+                )
+            if cancelled:
+                user.account_type = "free"
+                user.subscription_status = "canceled"
+                logger.info(
+                    "Cancelled %d subscription(s) for deleted Clerk user %s",
+                    len(cancelled), clerk_id,
+                )
         user.clerk_user_id = None
         await db.flush()
         logger.info("Deactivated Clerk user: %s", clerk_id)

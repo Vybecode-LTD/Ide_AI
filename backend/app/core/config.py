@@ -9,6 +9,13 @@ class Settings(BaseSettings):
     """Application configuration. Reads from .env file and environment variables."""
 
     DATABASE_URL: str
+    # Connection pool (PostgreSQL only). One backend process holds at most
+    # DB_POOL_SIZE + DB_MAX_OVERFLOW connections; keep that well under the
+    # server's max_connections. Recycle is in seconds.
+    DB_POOL_SIZE: int = 10
+    DB_MAX_OVERFLOW: int = 20
+    DB_POOL_TIMEOUT_SECONDS: int = 30
+    DB_POOL_RECYCLE_SECONDS: int = 1800
     ANTHROPIC_KEY: str = ""
     CLAUDE_MODEL: str = "claude-sonnet-4-6"
     ENVIRONMENT: str = "development"

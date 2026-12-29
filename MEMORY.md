@@ -100,6 +100,13 @@
 - **User table has 4 unique constraints**: `email`, `clerk_user_id`, `stripe_customer_id`, `inbox_email`. INSERT ON CONFLICT can only handle one constraint at a time.
 - **The auth flow currently uses INSERT ON CONFLICT (clerk_user_id) + email-link helper** — handles both webhook-first and JWT-first races.
 
+### Billing
+- **Billing rules live in `app/services/billing_service.py`** (which Stripe states carry a plan, price to plan, listing and cancelling subscriptions). The Stripe webhook and the Clerk webhook both use it; don't restate them in a router.
+- **The Stripe webhook never trusts the event's copy of a subscription.** It reads the subscription back from Stripe and applies that, which is what makes late, repeated and out-of-order events harmless. Keep new handlers on that pattern.
+- **`past_due` keeps the plan on purpose:** Stripe is still retrying the card. The plan drops on `canceled` or `unpaid`.
+- **`POST /billing/checkout` may return a portal link** in `checkout_url` (with `existing_subscription: true`). Callers just send the browser there.
+- **Tests replace Stripe on the `stripe` module itself** (`FakeStripe` in `tests/test_billing.py`), so every SDK call is recorded and none reaches the network.
+
 ---
 
 ## File reference (where to look for what)

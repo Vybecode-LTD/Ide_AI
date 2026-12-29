@@ -148,6 +148,10 @@ This project follows the [DOC_VERSIONING.md](DOC_VERSIONING.md) convention — S
 
 ## Last Completed Task
 
+**Task (2026-12-29):** Second full audit (three local reports in `dev plans/`), then audit steps 1 and 2 on branch **`fix/audit-steps-1-2`** (pull request #6): database connections checked before use (A-1), and billing (A-2, A-3, A-9, M-21, G-13). Backend `test_billing.py` 46/46 and `test_database_engine.py` 6/6 against a real PostgreSQL; frontend 106/106. Pushed and opened as pull request #6 on the owner's OK; merging waits on the owner.
+
+_The entry below is the previous task._
+
 **Task (2026-11-24, third session):** Audit step 2 on branch **`chore/safety-nets`** (pull request #4, merged on the owner's OK on 2026-11-25 as `b6c966a` and deployed): dependency updates with both audits clean, private nightly database backups as a Railway cron service (`ops/db-backup/`), a CI built for this repo (`.github/workflows/ci.yml`, gate "CI result"), and error tracking that can be turned on without sending request data, breadcrumbs that carry user text, or share tokens (exception messages are sent as written). After review fixes: backend 352 pass · 1 skip; frontend 100/100; backup job 38/38; `tsc`, ESLint and the full build green. Detail: CONTEXT_HANDOFF.md, "Current Session".
 
 _The entry below is the previous task._

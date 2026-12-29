@@ -1,6 +1,6 @@
 # CLAUDE.md — Ide/AI
 
-> **Version:** 3.5.0 · **Last updated:** 2026-11-25 · See [CHANGELOG.md](CHANGELOG.md)
+> **Version:** 3.6.0 · **Last updated:** 2026-12-29 · See [CHANGELOG.md](CHANGELOG.md)
 
 ## Identity
 Ide/AI (`myide.ai`, formerly ideaFORGE) turns a rough idea into an export-ready design kit (features,
@@ -11,23 +11,24 @@ PostgreSQL, Claude), React 19 + TypeScript + Vite 7 + Tailwind v4, Clerk auth, S
 and **a push to `main` deploys both.**
 
 ## Current State
-- **Phase:** back in work after five idle months. A full audit ran on 2026-11-23; its report is
-  `dev plans/project-assessment-2026-11-23.md`, kept out of git because **this repository is public**.
-  It stays public, deliberately open source (owner, 2026-11-24).
-- **Live:** pull requests #1 to #4, all merged and deployed (`main` at `b6c966a`). Merged and deployed on
-  2026-11-24 were module session start, edits persisting and the Exports limit error (#1), module saves made
-  during a model call (#2), and length caps on chat messages and descriptions (#3). Audit step 2 (#4) went
-  live on 2026-11-25 at 03:44 UTC (22:44 ET on the 24th): dependency updates, the backup job in
-  `ops/db-backup/`, the new CI and scrubbed error tracking. The #4 deploy was checked: both services
-  SUCCESS, the Frontend built on Node 24, health 200, and the live CSP allows Sentry. No signed-in user
-  has confirmed #1 to #3 on myide.ai yet.
-- **Not running yet:** backups (no `db-backup` service in Railway) and error tracking (no DSNs). Both wait
-  on the owner's setup steps: TODO.md, top.
-- **Waiting on the owner:** the checks and decisions in section 6 of the audit report, the setup steps
-  above, and a ruleset on `main` requiring "CI result".
-- **CI:** `.github/workflows/ci.yml`, one gate, the "CI result" check; it passed on #4. Nothing requires it
-  yet (no ruleset). The old workflows are deleted (`test-pipeline.yml`, `db-backup.yml`); `uptime-check.yml`
-  is still disabled.
+- **Phase:** a second full audit ran on 2026-12-29. Its three reports (assessment, gap analysis, SEO) are
+  in `dev plans/`, listed in that folder's `README.md` and kept out of git because **this repository is
+  public**. It stays public, deliberately open source (owner, 2026-11-24). The order of work is section 8
+  of the assessment.
+- **Live:** `main` at `c7759d3`, pull requests #1 to #5 merged and deployed. #4, the last with code, went
+  live on 2026-11-25 at 03:44 UTC (22:44 ET on the 24th). No signed-in user has confirmed #1 to #3 on
+  myide.ai yet.
+- **Open, not merged:** pull request #6 (`fix/audit-steps-1-2`), steps 1 and 2 of that order. Database connections
+  are checked before use (A-1). Billing (A-2, A-3, A-9, M-21, G-13): one subscription per account, a
+  webhook that follows Stripe's own state, subscriptions cancelled when an account is deleted, and the
+  post-payment confirmation. Opened on 2026-12-29 on the owner's OK. Merging it is the owner's call.
+- **Running:** nightly backups (the `db-backup` cron service, every night from 2026-11-30 to 2026-12-29).
+  **Not running yet:** error tracking (no DSNs, going by the docs): TODO.md, top.
+- **Waiting on the owner:** the OK to merge #6; plan switching turned on in the Stripe customer portal; the
+  decisions each report lists; a ruleset on `main` requiring "CI result".
+- **CI:** `.github/workflows/ci.yml`, one gate, the "CI result" check. Nothing requires it yet (no
+  ruleset). Its backend Tests step also runs `test_database_engine.py` against the job's PostgreSQL 17
+  service. `uptime-check.yml` is still disabled.
 
 Next steps, blockers and warnings live in CONTEXT_HANDOFF.md and TODO.md, this project's equivalents of
 docs/HANDOFF.md.
@@ -37,7 +38,7 @@ docs/HANDOFF.md.
 |---|---|---|
 | Backend tests | `backend` | `poetry run python -m pytest` |
 | Migrations | `backend` | `alembic upgrade head` |
-| Backend dependency audit | `backend` | `poetry export -f requirements.txt --all-extras --without-hashes -o req.txt && pip-audit -r req.txt --disable-pip --no-deps` (CI's command; without `--all-extras` it skips pytest and the other dev tools) |
+| Backend dependency audit | `backend` | `poetry export -f requirements.txt --all-extras --without-hashes -o req.txt && pip-audit -r req.txt --disable-pip --no-deps` (CI's command, which also ignores one Pillow advisory, dated in `ci.yml`; without `--all-extras` it skips pytest and the other dev tools) |
 | Frontend type-check (after every change) | `frontend` | `npx.cmd tsc -b --noEmit` |
 | Frontend tests | `frontend` | `npx.cmd vitest run` |
 | Frontend build, with prerender | `frontend` | `npm.cmd run build` |
