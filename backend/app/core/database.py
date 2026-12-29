@@ -9,10 +9,34 @@ from sqlalchemy.orm import DeclarativeBase
 
 from app.core.config import settings
 
+def engine_options(url: str) -> dict:
+    """Connection-pool options for ``create_async_engine``.
+
+    ``pool_pre_ping`` tests a pooled connection before handing it out and
+    replaces it if the server has gone away. Without it, the first requests
+    after any PostgreSQL restart fail on a dead connection.
+    ``pool_recycle`` retires connections before an idle timeout in front of
+    the database can cut them silently.
+
+    Pool sizing applies to PostgreSQL only: the in-memory SQLite engine the
+    tests use has a single-connection pool that rejects those arguments.
+    """
+    options: dict = {"pool_pre_ping": True}
+    if url.startswith("postgresql"):
+        options.update(
+            pool_size=settings.DB_POOL_SIZE,
+            max_overflow=settings.DB_MAX_OVERFLOW,
+            pool_timeout=settings.DB_POOL_TIMEOUT_SECONDS,
+            pool_recycle=settings.DB_POOL_RECYCLE_SECONDS,
+        )
+    return options
+
+
 engine = create_async_engine(
     settings.async_database_url,
     echo=(settings.ENVIRONMENT == "development"),
     future=True,
+    **engine_options(settings.async_database_url),
 )
 
 AsyncSessionLocal = async_sessionmaker(

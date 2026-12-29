@@ -95,6 +95,11 @@ jobs:
       - name: Lint (errors that break at runtime, such as undefined names)
         run: poetry run ruff check app tests --select E9,F63,F7,F82
       - name: Tests
+        env:
+          # Read by tests/test_database_engine.py only, which ends and re-opens
+          # connections on this throwaway database. Every other test uses
+          # in-memory SQLite.
+          TEST_POSTGRES_URL: postgresql+asyncpg://ci:ci@localhost:5432/ideai_ci
         run: poetry run python -m pytest -q
       - name: Migrations on PostgreSQL 17 (up, down to base, up again)
         env:
